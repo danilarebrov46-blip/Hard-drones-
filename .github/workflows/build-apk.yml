@@ -36,11 +36,28 @@ jobs:
           python -m pip install --user --upgrade pip
           python -m pip install --user buildozer cython==0.29.36
 
-      - name: Build APK and accept Android licenses
-        shell: bash
+      - name: Prepare Android SDK
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          set -o pipefail
+          buildozer android update || true
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          if [ -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER="$SDK/tools/bin/sdkmanager"
+          fi
+          yes | "$SDKMANAGER" --sdk_root="$SDK" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" || true
+          mkdir -p "$SDK/build-tools"
+          if [ -d "$SDK/build-tools/35.0.0" ]; then
+            ln -sfn 35.0.0 "$SDK/build-tools/38.0.0rc2"
+          fi
+
+      - name: Build APK
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
           yes | buildozer android debug
 
       - name: Upload APK
