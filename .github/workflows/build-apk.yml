@@ -1,0 +1,26 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libffi-dev libssl-dev
+          python -m pip install --user --break-system-packages buildozer cython==0.29.36
+      - name: Build APK
+        run: ~/.local/bin/buildozer android debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soviet-yard-apk
+          path: bin/*.apk
