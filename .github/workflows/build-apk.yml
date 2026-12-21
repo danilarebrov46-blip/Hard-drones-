@@ -25,8 +25,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip \
-            build-essential \
+            git zip unzip build-essential \
             autoconf libtool pkg-config \
             zlib1g-dev libffi-dev libssl-dev \
             libncurses5-dev cmake
@@ -37,28 +36,31 @@ jobs:
           python -m pip install --user buildozer cython==0.29.36
 
       - name: Prepare Android SDK
+        shell: bash
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           buildozer android update || true
+
           SDK="$HOME/.buildozer/android/platform/android-sdk"
-          if [ -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+          SDKMANAGER="$SDK/tools/bin/sdkmanager"
+
+          if [ ! -x "$SDKMANAGER" ]; then
             SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
-          else
-            SDKMANAGER="$SDK/tools/bin/sdkmanager"
           fi
+
+          test -x "$SDKMANAGER"
+
           yes | "$SDKMANAGER" --sdk_root="$SDK" \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0" || true
-          mkdir -p "$SDK/build-tools"
-          if [ -d "$SDK/build-tools/35.0.0" ]; then
-            ln -sfn 35.0.0 "$SDK/build-tools/38.0.0rc2"
-          fi
+
+          test -x "$SDK/build-tools/35.0.0/aidl"
 
       - name: Build APK
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          yes | buildozer android debug
+          buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
